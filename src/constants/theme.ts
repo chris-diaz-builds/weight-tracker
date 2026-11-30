@@ -29,7 +29,7 @@ export const Colors = {
 export const Accent = {
   primary: '#4D78DC',
   success: '#34C759',
-  danger: '#FF3B30',
+  danger: '#E2635B',
 } as const;
 
 /** Soft outline plus shadow that lifts a white card off the page background. */
