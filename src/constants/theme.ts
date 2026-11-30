@@ -27,7 +27,7 @@ export const Colors = {
 } as const;
 
 export const Accent = {
-  primary: '#208AEF',
+  primary: '#4D78DC',
   success: '#34C759',
   danger: '#FF3B30',
 } as const;
