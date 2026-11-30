@@ -1,5 +1,15 @@
+import { BlurView } from 'expo-blur';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import {
+  InputAccessoryView,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  StyleSheet,
+  TextInput,
+  View,
+} from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Accent, Spacing } from '@/constants/theme';
@@ -7,6 +17,9 @@ import { useTheme } from '@/hooks/use-theme';
 import { fromUnit, parseWeight, useWeights } from '@/lib/weight-store';
 
 type Props = { visible: boolean; onClose: () => void };
+
+// An empty accessory view replaces the system "Done" button that iOS floats over numeric keypads.
+const NO_ACCESSORY = 'log-weight-no-accessory';
 
 export function AddWeightModal({ visible, onClose }: Props) {
   const theme = useTheme();
@@ -31,9 +44,20 @@ export function AddWeightModal({ visible, onClose }: Props) {
       <KeyboardAvoidingView
         style={styles.fill}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <Pressable style={styles.backdrop} onPress={close} />
-        <View style={[styles.sheet, { backgroundColor: theme.background }]}>
-          <ThemedText type="subtitle">Log weight</ThemedText>
+        {/* Tapping outside the card closes it. The blur is light so the page stays recognizable. */}
+        <Pressable
+          style={StyleSheet.absoluteFill}
+          onPress={close}
+          accessibilityLabel="Close"
+          accessibilityRole="button">
+          <BlurView intensity={3} tint="default" style={StyleSheet.absoluteFill} />
+          <View style={[StyleSheet.absoluteFill, styles.dim]} />
+        </Pressable>
+
+        <View style={[styles.sheet, { backgroundColor: theme.card }]}>
+          <ThemedText type="subtitle" style={styles.title}>
+            Log weight
+          </ThemedText>
           <View style={[styles.inputRow, { backgroundColor: theme.backgroundElement }]}>
             <TextInput
               autoFocus
@@ -44,6 +68,7 @@ export function AddWeightModal({ visible, onClose }: Props) {
               placeholderTextColor={theme.textSecondary}
               keyboardType="decimal-pad"
               returnKeyType="done"
+              inputAccessoryViewID={Platform.OS === 'ios' ? NO_ACCESSORY : undefined}
               style={[styles.input, { color: theme.text }]}
             />
             <ThemedText themeColor="textSecondary">{unit}</ThemedText>
@@ -57,40 +82,55 @@ export function AddWeightModal({ visible, onClose }: Props) {
             <Pressable
               onPress={save}
               disabled={parsed == null}
-              style={[styles.button, { backgroundColor: Accent.primary, opacity: parsed == null ? 0.4 : 1 }]}>
-              <ThemedText type="smallBold" style={{ color: '#fff' }}>
+              style={[
+                styles.button,
+                { backgroundColor: Accent.primary, opacity: parsed == null ? 0.4 : 1 },
+              ]}>
+              <ThemedText type="smallBold" style={styles.saveText}>
                 Save
               </ThemedText>
             </Pressable>
           </View>
         </View>
       </KeyboardAvoidingView>
+      {Platform.OS === 'ios' ? (
+        <InputAccessoryView nativeID={NO_ACCESSORY}>
+          <View />
+        </InputAccessoryView>
+      ) : null}
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1, justifyContent: 'flex-end' },
-  backdrop: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.45)' },
+  fill: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: Spacing.four },
+  dim: { backgroundColor: 'rgba(15, 30, 60, 0.12)' },
   sheet: {
+    width: '100%',
+    maxWidth: 360,
     gap: Spacing.three,
     padding: Spacing.four,
-    paddingBottom: Spacing.five,
-    borderTopLeftRadius: Spacing.four,
-    borderTopRightRadius: Spacing.four,
+    borderRadius: Spacing.four + Spacing.one,
+    shadowColor: '#0F1E3C',
+    shadowOpacity: 0.22,
+    shadowRadius: 28,
+    shadowOffset: { width: 0, height: 12 },
+    elevation: 16,
   },
+  title: { fontSize: 28, lineHeight: 36 },
   inputRow: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: Spacing.three,
     borderRadius: Spacing.three,
   },
-  input: { flex: 1, fontSize: 32, fontWeight: '600', paddingVertical: Spacing.three },
+  input: { flex: 1, fontSize: 30, fontWeight: '600', paddingVertical: Spacing.three },
   buttons: { flexDirection: 'row', gap: Spacing.two },
   button: {
     flex: 1,
     alignItems: 'center',
     paddingVertical: Spacing.three,
-    borderRadius: Spacing.three,
+    borderRadius: 999,
   },
+  saveText: { color: '#fff' },
 });
