@@ -7,7 +7,7 @@ import { ProgressChart } from '@/components/progress-chart';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Accent, Spacing } from '@/constants/theme';
+import { Accent, CardShadow, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { formatWeight, toUnit, useWeights } from '@/lib/weight-store';
 
@@ -62,15 +62,7 @@ export default function DashboardScreen() {
   })();
 
   return (
-    <Screen
-      title="Overview"
-      right={
-        <Pressable
-          onPress={() => setRangeIndex((i) => (i + 1) % RANGES.length)}
-          style={[styles.pill, { backgroundColor: theme.backgroundElement }]}>
-          <ThemedText type="smallBold">{range.label}</ThemedText>
-        </Pressable>
-      }>
+    <Screen title="Overview">
       <Pressable style={styles.goal} onPress={() => router.push('/settings')}>
         <ThemedText themeColor="textSecondary">Goal weight</ThemedText>
         {goalKg != null ? (
@@ -84,11 +76,39 @@ export default function DashboardScreen() {
         )}
       </Pressable>
 
-      <ThemedView type="backgroundElement" style={styles.chartCard}>
+      <Pressable
+        onPress={() => setAdding(true)}
+        accessibilityRole="button"
+        accessibilityLabel="Log weight"
+        style={({ pressed }) => [styles.logButton, pressed && { opacity: 0.85 }]}>
+        <ThemedText style={styles.logPlus}>+</ThemedText>
+        <ThemedText style={styles.logText}>Log weight</ThemedText>
+      </Pressable>
+
+      <ThemedView type="card" style={[styles.chartCard, CardShadow]}>
+        <View style={styles.rangeRow}>
+          {RANGES.map((r, i) => {
+            const selected = i === rangeIndex;
+            return (
+              <Pressable
+                key={r.label}
+                onPress={() => setRangeIndex(i)}
+                accessibilityRole="button"
+                accessibilityState={{ selected }}
+                style={[styles.rangeOption, selected && { backgroundColor: Accent.primary }]}>
+                <ThemedText
+                  type="smallBold"
+                  style={selected ? styles.rangeTextSelected : { color: theme.textSecondary }}>
+                  {r.label}
+                </ThemedText>
+              </Pressable>
+            );
+          })}
+        </View>
         {entries.length === 0 ? (
           <View style={styles.empty}>
             <ThemedText themeColor="textSecondary" style={styles.center}>
-              No weigh-ins yet. Tap + to log your starting weight.
+              No weigh-ins yet. Tap Log weight to add your starting weight.
             </ThemedText>
           </View>
         ) : (
@@ -96,7 +116,7 @@ export default function DashboardScreen() {
         )}
       </ThemedView>
 
-      <ThemedView type="backgroundElement" style={styles.summary}>
+      <ThemedView type="card" style={[styles.summary, CardShadow]}>
         <View style={styles.summaryItem}>
           <ThemedText type="small" themeColor="textSecondary">
             Current weight
@@ -122,12 +142,6 @@ export default function DashboardScreen() {
 
       <View style={styles.bottomRow}>
         <Metric label="Change" value={entries.length ? signed(changeKg) : '—'} />
-        <Pressable
-          onPress={() => setAdding(true)}
-          accessibilityLabel="Log weight"
-          style={[styles.fab, { backgroundColor: Accent.primary }]}>
-          <ThemedText style={styles.fabPlus}>+</ThemedText>
-        </Pressable>
         <Metric
           label="Remaining"
           align="right"
@@ -167,7 +181,6 @@ function Metric({ label, value, align }: { label: string; value: string; align?:
 }
 
 const styles = StyleSheet.create({
-  pill: { paddingHorizontal: Spacing.three, paddingVertical: Spacing.two, borderRadius: 999 },
   goal: { alignItems: 'center', gap: Spacing.half },
   goalValue: { fontSize: 32, lineHeight: 40 },
   summary: {
@@ -186,14 +199,25 @@ const styles = StyleSheet.create({
   bottomRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   metric: { flex: 1, gap: Spacing.half },
   metricValue: { fontSize: 20, lineHeight: 28 },
-  fab: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
+  logButton: {
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    gap: Spacing.two,
+    height: 56,
+    borderRadius: 999,
+    backgroundColor: Accent.primary,
   },
-  fabPlus: { color: '#fff', fontSize: 40, lineHeight: 44 },
+  logPlus: { color: '#fff', fontSize: 28, lineHeight: 32 },
+  logText: { color: '#fff', fontSize: 18, lineHeight: 24, fontWeight: '600' },
+  rangeRow: { flexDirection: 'row', justifyContent: 'space-between', paddingBottom: Spacing.two },
+  rangeOption: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: Spacing.two,
+    borderRadius: 999,
+  },
+  rangeTextSelected: { color: '#fff' },
   progressRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
   track: { flex: 1, height: 10, borderRadius: 5, overflow: 'hidden' },
   fill: { height: '100%', borderRadius: 5, backgroundColor: Accent.primary },

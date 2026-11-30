@@ -5,12 +5,13 @@
 
 import '@/global.css';
 
-import { Platform } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
 
 export const Colors = {
   light: {
     text: '#000000',
-    background: '#ffffff',
+    background: '#F9FBFC',
+    card: '#FFFFFF',
     backgroundElement: '#F0F0F3',
     backgroundSelected: '#E0E1E6',
     textSecondary: '#60646C',
@@ -18,6 +19,7 @@ export const Colors = {
   dark: {
     text: '#ffffff',
     background: '#000000',
+    card: '#212225',
     backgroundElement: '#212225',
     backgroundSelected: '#2E3135',
     textSecondary: '#B0B4BA',
@@ -28,6 +30,17 @@ export const Accent = {
   primary: '#208AEF',
   success: '#34C759',
   danger: '#FF3B30',
+} as const;
+
+/** Soft outline plus shadow that lifts a white card off the page background. */
+export const CardShadow = {
+  borderWidth: StyleSheet.hairlineWidth,
+  borderColor: 'rgba(15, 30, 60, 0.08)',
+  shadowColor: '#0F1E3C',
+  shadowOpacity: 0.08,
+  shadowRadius: 10,
+  shadowOffset: { width: 0, height: 2 },
+  elevation: 3,
 } as const;
 
 export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
