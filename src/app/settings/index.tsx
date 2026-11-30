@@ -1,10 +1,11 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Accent, Spacing } from '@/constants/theme';
+import { Accent, CardShadow, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { fromUnit, parseWeight, toUnit, useWeights, type Unit } from '@/lib/weight-store';
 
@@ -54,7 +55,7 @@ export default function SettingsScreen() {
 
   return (
     <Screen title="Settings">
-      <ThemedView type="backgroundElement" style={styles.card}>
+      <ThemedView type="card" style={[styles.card, CardShadow]}>
         <ThemedText type="smallBold">Your name</ThemedText>
         <View style={[styles.inputRow, { backgroundColor: theme.backgroundSelected }]}>
           <TextInput
@@ -76,7 +77,7 @@ export default function SettingsScreen() {
         </ThemedText>
       </ThemedView>
 
-      <ThemedView type="backgroundElement" style={styles.card}>
+      <ThemedView type="card" style={[styles.card, CardShadow]}>
         <ThemedText type="smallBold">Units</ThemedText>
         <View style={styles.segments}>
           {UNITS.map((u) => (
@@ -95,7 +96,7 @@ export default function SettingsScreen() {
         </View>
       </ThemedView>
 
-      <ThemedView type="backgroundElement" style={styles.card}>
+      <ThemedView type="card" style={[styles.card, CardShadow]}>
         <ThemedText type="smallBold">Goal weight</ThemedText>
         <View style={[styles.inputRow, { backgroundColor: theme.backgroundSelected }]}>
           <TextInput
@@ -116,7 +117,20 @@ export default function SettingsScreen() {
         </ThemedText>
       </ThemedView>
 
-      <Pressable onPress={confirmReset} style={[styles.card, styles.danger]}>
+      <Pressable
+        onPress={() => router.push('/settings/history')}
+        accessibilityRole="button"
+        accessibilityLabel="History"
+        style={({ pressed }) => pressed && styles.pressed}>
+        <ThemedView type="card" style={[styles.card, styles.linkRow, CardShadow]}>
+          <ThemedText type="smallBold">History</ThemedText>
+          <ThemedText style={styles.chevron} themeColor="textSecondary">
+            ›
+          </ThemedText>
+        </ThemedView>
+      </Pressable>
+
+      <Pressable onPress={confirmReset} style={[styles.card, CardShadow, styles.danger, { backgroundColor: theme.card }]}>
         <ThemedText type="smallBold" style={{ color: Accent.danger }}>
           Reset all data
         </ThemedText>
@@ -126,7 +140,10 @@ export default function SettingsScreen() {
 }
 
 const styles = StyleSheet.create({
-  card: { gap: Spacing.two, padding: Spacing.three, borderRadius: Spacing.three },
+  card: { gap: Spacing.two, padding: Spacing.three, borderRadius: Spacing.four },
+  linkRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  chevron: { fontSize: 24, lineHeight: 28 },
+  pressed: { opacity: 0.7 },
   segments: { flexDirection: 'row', gap: Spacing.two },
   segment: { flex: 1, alignItems: 'center', paddingVertical: Spacing.two, borderRadius: Spacing.two },
   inputRow: {

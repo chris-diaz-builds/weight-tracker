@@ -27,9 +27,6 @@ export default function AppTabs() {
           <TabTrigger name="statistics" href="/statistics" asChild>
             <TabButton>Statistics</TabButton>
           </TabTrigger>
-          <TabTrigger name="history" href="/history" asChild>
-            <TabButton>History</TabButton>
-          </TabTrigger>
           <TabTrigger name="settings" href="/settings" asChild>
             <TabButton>Settings</TabButton>
           </TabTrigger>
