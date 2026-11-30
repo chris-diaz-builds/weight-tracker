@@ -14,7 +14,9 @@ export function Screen({ title, right, children }: Props) {
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
         <View style={styles.titleRow}>
-          <ThemedText type="subtitle">{title}</ThemedText>
+          <ThemedText type="subtitle" numberOfLines={1} adjustsFontSizeToFit style={styles.title}>
+            {title}
+          </ThemedText>
           {right}
         </View>
         <ScrollView
@@ -37,5 +39,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingVertical: Spacing.three,
   },
+  title: { flexShrink: 1 },
   body: { gap: Spacing.three, paddingBottom: BottomTabInset + Spacing.five },
 });

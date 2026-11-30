@@ -12,8 +12,15 @@ const UNITS: Unit[] = ['lbs', 'kg'];
 
 export default function SettingsScreen() {
   const theme = useTheme();
-  const { unit, setUnit, goalKg, setGoalKg, resetAll } = useWeights();
+  const { name, setName, unit, setUnit, goalKg, setGoalKg, resetAll } = useWeights();
   const [goalText, setGoalText] = useState(goalKg == null ? '' : toUnit(goalKg, unit).toFixed(1));
+  // null means "show the saved name"; a string is an in-progress edit.
+  const [nameDraft, setNameDraft] = useState<string | null>(null);
+
+  const commitName = () => {
+    if (nameDraft != null) setName(nameDraft.trim());
+    setNameDraft(null);
+  };
 
   const changeUnit = (next: Unit) => {
     setUnit(next);
@@ -47,6 +54,28 @@ export default function SettingsScreen() {
 
   return (
     <Screen title="Settings">
+      <ThemedView type="backgroundElement" style={styles.card}>
+        <ThemedText type="smallBold">Your name</ThemedText>
+        <View style={[styles.inputRow, { backgroundColor: theme.backgroundSelected }]}>
+          <TextInput
+            value={nameDraft ?? name}
+            onChangeText={setNameDraft}
+            onBlur={commitName}
+            onSubmitEditing={commitName}
+            placeholder="Not set"
+            placeholderTextColor={theme.textSecondary}
+            autoCapitalize="words"
+            autoCorrect={false}
+            maxLength={24}
+            returnKeyType="done"
+            style={[styles.input, { color: theme.text }]}
+          />
+        </View>
+        <ThemedText type="small" themeColor="textSecondary">
+          Shown in the dashboard header.
+        </ThemedText>
+      </ThemedView>
+
       <ThemedView type="backgroundElement" style={styles.card}>
         <ThemedText type="smallBold">Units</ThemedText>
         <View style={styles.segments}>

@@ -21,7 +21,8 @@ const RANGES = [
 
 export default function DashboardScreen() {
   const theme = useTheme();
-  const { entries, goalKg, unit } = useWeights();
+  const { name, entries, goalKg, unit } = useWeights();
+  const dashboardTitle = name ? `${name}${/s$/i.test(name) ? "'" : "'s"} Dashboard` : 'Dashboard';
   const [rangeIndex, setRangeIndex] = useState(2);
   const [adding, setAdding] = useState(false);
 
@@ -60,7 +61,7 @@ export default function DashboardScreen() {
   })();
 
   return (
-    <Screen title="Overview">
+    <Screen title={dashboardTitle}>
       <ThemedView type="card" style={[styles.summary, CardShadow]}>
         <View style={styles.summaryItem}>
           <ThemedText type="small" themeColor="textSecondary">

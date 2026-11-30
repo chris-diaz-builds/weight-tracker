@@ -5,11 +5,11 @@ export type Unit = 'lbs' | 'kg';
 /** Weights are stored in kg and converted for display. `date` is an ISO string. */
 export type Entry = { id: string; date: string; kg: number };
 
-type Stored = { unit: Unit; goalKg: number | null; entries: Entry[] };
+type Stored = { name: string; unit: Unit; goalKg: number | null; entries: Entry[] };
 
 const KEY = 'weight-tracker:v1';
 const LBS_PER_KG = 2.20462262185;
-const DEFAULTS: Stored = { unit: 'lbs', goalKg: null, entries: [] };
+const DEFAULTS: Stored = { name: '', unit: 'lbs', goalKg: null, entries: [] };
 
 export const toUnit = (kg: number, unit: Unit) => (unit === 'kg' ? kg : kg * LBS_PER_KG);
 export const fromUnit = (value: number, unit: Unit) => (unit === 'kg' ? value : value / LBS_PER_KG);
@@ -29,12 +29,15 @@ export function parseWeight(text: string): number | null {
 
 type WeightContextValue = {
   ready: boolean;
+  /** The user's display name; empty when not set. */
+  name: string;
   unit: Unit;
   goalKg: number | null;
   /** Sorted oldest to newest. */
   entries: Entry[];
   addEntry: (kg: number) => void;
   removeEntry: (id: string) => void;
+  setName: (name: string) => void;
   setUnit: (unit: Unit) => void;
   setGoalKg: (kg: number | null) => void;
   resetAll: () => void;
@@ -66,6 +69,7 @@ export function WeightProvider({ children }: { children: ReactNode }) {
 
   const value: WeightContextValue = {
     ready,
+    name: state.name,
     unit: state.unit,
     goalKg: state.goalKg,
     entries,
@@ -75,9 +79,11 @@ export function WeightProvider({ children }: { children: ReactNode }) {
         entries: [...s.entries, { id: String(Date.now()), date: new Date().toISOString(), kg }],
       })),
     removeEntry: (id) => setState((s) => ({ ...s, entries: s.entries.filter((e) => e.id !== id) })),
+    setName: (name) => setState((s) => ({ ...s, name })),
     setUnit: (unit) => setState((s) => ({ ...s, unit })),
     setGoalKg: (goalKg) => setState((s) => ({ ...s, goalKg })),
-    resetAll: () => setState(DEFAULTS),
+    // Resetting clears weigh-ins and the goal, but keeps who the app belongs to.
+    resetAll: () => setState((s) => ({ ...DEFAULTS, name: s.name })),
   };
 
   return <WeightContext.Provider value={value}>{children}</WeightContext.Provider>;
