@@ -22,7 +22,7 @@ const RANGES = [
 export default function DashboardScreen() {
   const theme = useTheme();
   const { name, entries, goalKg, unit } = useWeights();
-  const dashboardTitle = name ? `${name}${/s$/i.test(name) ? "'" : "'s"} Dashboard` : 'Dashboard';
+  const dashboardTitle = name ? `${name}${/s$/i.test(name) ? "'" : "'s"} Progress` : 'Progress';
   const [rangeIndex, setRangeIndex] = useState(2);
   const [adding, setAdding] = useState(false);
 
