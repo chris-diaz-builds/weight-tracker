@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Spacing } from '@/constants/theme';
+import { CardShadow, Spacing } from '@/constants/theme';
 import { formatDate, formatWeight, toUnit, useWeights } from '@/lib/weight-store';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -55,7 +55,7 @@ export default function StatisticsScreen() {
         <Card label="Per week" value={weeklyKg == null ? 'Need 7+ days' : signed(weeklyKg)} />
       </View>
       {goalKg != null && (
-        <ThemedView type="backgroundElement" style={styles.wide}>
+        <ThemedView type="card" style={[styles.wide, CardShadow]}>
           <ThemedText themeColor="textSecondary">Projected goal date</ThemedText>
           <ThemedText type="subtitle">{projected ?? 'Need 7+ days of data'}</ThemedText>
         </ThemedView>
@@ -66,7 +66,7 @@ export default function StatisticsScreen() {
 
 function Card({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
-    <ThemedView type="backgroundElement" style={styles.card}>
+    <ThemedView type="card" style={[styles.card, CardShadow]}>
       <ThemedText themeColor="textSecondary">{label}</ThemedText>
       <ThemedText type="smallBold" style={styles.value} numberOfLines={1} adjustsFontSizeToFit>
         {value}
@@ -87,8 +87,8 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     gap: Spacing.one,
     padding: Spacing.three,
-    borderRadius: Spacing.three,
+    borderRadius: Spacing.four,
   },
   value: { fontSize: 22, lineHeight: 30 },
-  wide: { gap: Spacing.one, padding: Spacing.three, borderRadius: Spacing.three },
+  wide: { gap: Spacing.one, padding: Spacing.three, borderRadius: Spacing.four },
 });
