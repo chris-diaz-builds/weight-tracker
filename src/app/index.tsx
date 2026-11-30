@@ -7,6 +7,7 @@ import { ProgressChart } from '@/components/progress-chart';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { TrendIcon } from '@/components/trend-icon';
 import { Accent, CardShadow, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { formatWeight, toUnit, useWeights } from '@/lib/weight-store';
@@ -32,7 +33,6 @@ export default function DashboardScreen() {
   const start = entries[0];
   const current = entries[entries.length - 1];
 
-  const changeKg = start && current ? current.kg - start.kg : 0;
   const remainingKg = current && goalKg != null ? current.kg - goalKg : null;
   // Works for both losing and gaining: how far from start toward the goal.
   const progress =
@@ -40,41 +40,55 @@ export default function DashboardScreen() {
       ? Math.min(Math.max((start.kg - current.kg) / (start.kg - goalKg), 0), 1)
       : 0;
 
-  const signed = (kg: number) =>
-    `${kg > 0 ? '+' : kg < 0 ? '−' : ''}${Math.abs(toUnit(kg, unit)).toFixed(1)} ${unit}`;
-
   // Change over the last 7 days, measured from the latest weigh-in at least a week old
   // (or the first weigh-in when there's less than a week of history).
   const weekAgo = now - 7 * 24 * 60 * 60 * 1000;
   const baseline = [...entries].reverse().find((e) => new Date(e.date).getTime() <= weekAgo) ?? start;
   const weekKg = baseline && current && baseline.id !== current.id ? current.kg - baseline.kg : null;
   const weekly = (() => {
-    if (weekKg == null) return { text: '—', color: undefined };
+    if (weekKg == null) return { text: '—', color: undefined, direction: null };
     const amount = Math.abs(toUnit(weekKg, unit)).toFixed(1);
-    if (Number(amount) === 0) return { text: 'No change', color: undefined };
+    if (Number(amount) === 0) return { text: 'No change', color: undefined, direction: null };
     const lost = weekKg < 0;
     // Green when moving toward the goal; with no goal, treat losing as the good direction.
     const wantsGain = goalKg != null && current != null && goalKg > current.kg;
     return {
       text: `${amount} ${unit} ${lost ? 'lost' : 'gained'}`,
       color: lost !== wantsGain ? Accent.success : Accent.danger,
+      direction: lost ? ('down' as const) : ('up' as const),
     };
   })();
 
   return (
     <Screen title="Overview">
-      <Pressable style={styles.goal} onPress={() => router.push('/settings')}>
-        <ThemedText themeColor="textSecondary">Goal weight</ThemedText>
-        {goalKg != null ? (
-          <ThemedText type="subtitle" style={styles.goalValue}>
-            {formatWeight(goalKg, unit)}
+      <ThemedView type="card" style={[styles.summary, CardShadow]}>
+        <View style={styles.summaryItem}>
+          <ThemedText type="small" themeColor="textSecondary">
+            Current weight
           </ThemedText>
-        ) : (
-          <ThemedText type="smallBold" style={{ color: Accent.primary }}>
-            Set a goal
+          <ThemedText type="smallBold" style={styles.summaryValue} numberOfLines={1} adjustsFontSizeToFit>
+            {current ? formatWeight(current.kg, unit) : '—'}
           </ThemedText>
-        )}
-      </Pressable>
+        </View>
+        <View style={[styles.divider, { backgroundColor: theme.backgroundSelected }]} />
+        <View style={styles.summaryItem}>
+          <ThemedText type="small" themeColor="textSecondary">
+            Past 7 days
+          </ThemedText>
+          <View style={styles.weeklyRow}>
+            {weekly.direction && weekly.color ? (
+              <TrendIcon direction={weekly.direction} color={weekly.color} />
+            ) : null}
+            <ThemedText
+              type="smallBold"
+              style={[styles.summaryValue, styles.weeklyText, weekly.color && { color: weekly.color }]}
+              numberOfLines={1}
+              adjustsFontSizeToFit>
+              {weekly.text}
+            </ThemedText>
+          </View>
+        </View>
+      </ThemedView>
 
       <Pressable
         onPress={() => setAdding(true)}
@@ -116,73 +130,48 @@ export default function DashboardScreen() {
         )}
       </ThemedView>
 
-      <ThemedView type="card" style={[styles.summary, CardShadow]}>
-        <View style={styles.summaryItem}>
-          <ThemedText type="small" themeColor="textSecondary">
-            Current weight
-          </ThemedText>
-          <ThemedText type="smallBold" style={styles.summaryValue} numberOfLines={1} adjustsFontSizeToFit>
-            {current ? formatWeight(current.kg, unit) : '—'}
-          </ThemedText>
-        </View>
-        <View style={[styles.divider, { backgroundColor: theme.backgroundSelected }]} />
-        <View style={styles.summaryItem}>
-          <ThemedText type="small" themeColor="textSecondary">
-            Past 7 days
-          </ThemedText>
-          <ThemedText
-            type="smallBold"
-            style={[styles.summaryValue, weekly.color && { color: weekly.color }]}
-            numberOfLines={1}
-            adjustsFontSizeToFit>
-            {weekly.text}
-          </ThemedText>
-        </View>
+      <ThemedView type="card" style={[styles.progressCard, CardShadow]}>
+        {start && goalKg != null ? (
+          <>
+            <View style={styles.progressLabels}>
+              <ThemedText type="small" themeColor="textSecondary">
+                Start <ThemedText type="smallBold">{formatWeight(start.kg, unit)}</ThemedText>
+              </ThemedText>
+              <ThemedText type="small" themeColor="textSecondary">
+                Goal <ThemedText type="smallBold">{formatWeight(goalKg, unit)}</ThemedText>
+              </ThemedText>
+            </View>
+            <View style={[styles.track, { backgroundColor: theme.backgroundSelected }]}>
+              <View style={[styles.fill, { width: `${progress * 100}%` }]} />
+            </View>
+            <ThemedText type="small" themeColor="textSecondary">
+              {remainingKg != null && Math.abs(toUnit(remainingKg, unit)) < 0.05 ? (
+                <ThemedText type="smallBold">Goal reached!</ThemedText>
+              ) : (
+                <>
+                  <ThemedText type="smallBold">
+                    {formatWeight(Math.abs(remainingKg ?? 0), unit)}
+                  </ThemedText>{' '}
+                  to go · {Math.round(progress * 100)}% of the way
+                </>
+              )}
+            </ThemedText>
+          </>
+        ) : (
+          <Pressable onPress={() => router.push('/settings')} style={styles.progressEmpty}>
+            <ThemedText type="smallBold" style={{ color: Accent.primary }}>
+              {goalKg == null ? 'Set a goal weight to track your progress' : 'Log a weight to track your progress'}
+            </ThemedText>
+          </Pressable>
+        )}
       </ThemedView>
-
-      <View style={styles.bottomRow}>
-        <Metric label="Change" value={entries.length ? signed(changeKg) : '—'} />
-        <Metric
-          label="Remaining"
-          align="right"
-          value={
-            remainingKg == null
-              ? '—'
-              : Math.abs(toUnit(remainingKg, unit)) < 0.05
-                ? 'Goal reached!'
-                : formatWeight(Math.abs(remainingKg), unit)
-          }
-        />
-      </View>
-
-      <View style={styles.progressRow}>
-        <View style={[styles.track, { backgroundColor: theme.backgroundSelected }]}>
-          <View style={[styles.fill, { width: `${progress * 100}%` }]} />
-        </View>
-        <ThemedText type="smallBold" style={{ color: Accent.primary }}>
-          {Math.round(progress * 100)}%
-        </ThemedText>
-      </View>
 
       <AddWeightModal visible={adding} onClose={() => setAdding(false)} />
     </Screen>
   );
 }
 
-function Metric({ label, value, align }: { label: string; value: string; align?: 'right' }) {
-  return (
-    <View style={[styles.metric, align === 'right' && { alignItems: 'flex-end' }]}>
-      <ThemedText themeColor="textSecondary">{label}</ThemedText>
-      <ThemedText type="smallBold" style={styles.metricValue}>
-        {value}
-      </ThemedText>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  goal: { alignItems: 'center', gap: Spacing.half },
-  goalValue: { fontSize: 32, lineHeight: 40 },
   summary: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -192,13 +181,15 @@ const styles = StyleSheet.create({
   },
   summaryItem: { flex: 1, alignItems: 'center', gap: Spacing.half },
   summaryValue: { fontSize: 20, lineHeight: 28 },
+  weeklyRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, maxWidth: '100%' },
+  weeklyText: { flexShrink: 1 },
   divider: { width: StyleSheet.hairlineWidth, alignSelf: 'stretch' },
   chartCard: { borderRadius: Spacing.four, padding: Spacing.two, minHeight: 260 },
   empty: { height: 244, justifyContent: 'center', padding: Spacing.four },
   center: { textAlign: 'center' },
-  bottomRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  metric: { flex: 1, gap: Spacing.half },
-  metricValue: { fontSize: 20, lineHeight: 28 },
+  progressCard: { gap: Spacing.two, borderRadius: Spacing.four, padding: Spacing.three },
+  progressLabels: { flexDirection: 'row', justifyContent: 'space-between' },
+  progressEmpty: { alignItems: 'center', paddingVertical: Spacing.one },
   logButton: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -218,7 +209,6 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   rangeTextSelected: { color: '#fff' },
-  progressRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
   track: { flex: 1, height: 10, borderRadius: 5, overflow: 'hidden' },
   fill: { height: '100%', borderRadius: 5, backgroundColor: Accent.primary },
 });
