@@ -46,6 +46,7 @@ export default function StatisticsScreen() {
   return (
     <Screen title="Statistics">
       <View style={styles.grid}>
+        <Card label="Starting weight" value={formatWeight(first.kg, unit)} sub={formatDate(first.date, true)} />
         <Card label="Total change" value={signed(last.kg - first.kg)} />
         <Card label="Weigh-ins" value={String(entries.length)} />
         <Card label="Lowest" value={formatWeight(lowest, unit)} />
@@ -63,13 +64,18 @@ export default function StatisticsScreen() {
   );
 }
 
-function Card({ label, value }: { label: string; value: string }) {
+function Card({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
     <ThemedView type="backgroundElement" style={styles.card}>
       <ThemedText themeColor="textSecondary">{label}</ThemedText>
       <ThemedText type="smallBold" style={styles.value} numberOfLines={1} adjustsFontSizeToFit>
         {value}
       </ThemedText>
+      {sub ? (
+        <ThemedText type="small" themeColor="textSecondary">
+          {sub}
+        </ThemedText>
+      ) : null}
     </ThemedView>
   );
 }
