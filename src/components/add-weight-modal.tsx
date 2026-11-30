@@ -1,6 +1,8 @@
 import { BlurView } from 'expo-blur';
+import { Image } from 'expo-image';
 import { useState } from 'react';
 import {
+  Alert,
   InputAccessoryView,
   KeyboardAvoidingView,
   Modal,
@@ -14,6 +16,7 @@ import {
 import { ThemedText } from '@/components/themed-text';
 import { Accent, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { pickPhoto, usePhotos, type PickedPhoto } from '@/lib/photo-store';
 import { fromUnit, parseWeight, useWeights } from '@/lib/weight-store';
 
 type Props = { visible: boolean; onClose: () => void };
@@ -24,20 +27,35 @@ const NO_ACCESSORY = 'log-weight-no-accessory';
 export function AddWeightModal({ visible, onClose }: Props) {
   const theme = useTheme();
   const { unit, addEntry } = useWeights();
+  const { addPhoto } = usePhotos();
   const [text, setText] = useState('');
+  const [photo, setPhoto] = useState<PickedPhoto | null>(null);
 
   const parsed = parseWeight(text);
 
   const close = () => {
     setText('');
+    setPhoto(null);
     onClose();
   };
 
   const save = () => {
     if (parsed == null) return;
-    addEntry(fromUnit(parsed, unit));
+    const kg = fromUnit(parsed, unit);
+    addEntry(kg);
+    // The weight is saved first; a photo that fails to save shouldn't lose it.
+    if (photo) {
+      addPhoto({ ...photo, date: new Date().toISOString() }, kg).catch(() =>
+        Alert.alert('Weight saved', 'The photo could not be saved. You can add it from the Photos tab.'),
+      );
+    }
     close();
   };
+
+  const attach = (source: 'camera' | 'library') =>
+    pickPhoto(source)
+      .then((picked) => picked && setPhoto(picked))
+      .catch(() => Alert.alert('Could not add photo', 'Something went wrong. Please try again.'));
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={close}>
@@ -73,6 +91,34 @@ export function AddWeightModal({ visible, onClose }: Props) {
             />
             <ThemedText themeColor="textSecondary">{unit}</ThemedText>
           </View>
+          {photo ? (
+            <View style={[styles.attached, { backgroundColor: theme.backgroundElement }]}>
+              <Image source={{ uri: photo.uri }} style={styles.thumb} contentFit="cover" />
+              <ThemedText type="smallBold" style={styles.attachedText}>
+                Photo attached
+              </ThemedText>
+              <Pressable onPress={() => setPhoto(null)} accessibilityRole="button" accessibilityLabel="Remove photo">
+                <ThemedText type="smallBold" style={{ color: Accent.danger }}>
+                  Remove
+                </ThemedText>
+              </Pressable>
+            </View>
+          ) : (
+            <View style={styles.buttons}>
+              <Pressable
+                onPress={() => attach('camera')}
+                accessibilityRole="button"
+                style={[styles.photoButton, { backgroundColor: theme.backgroundElement }]}>
+                <ThemedText type="smallBold">Take photo</ThemedText>
+              </Pressable>
+              <Pressable
+                onPress={() => attach('library')}
+                accessibilityRole="button"
+                style={[styles.photoButton, { backgroundColor: theme.backgroundElement }]}>
+                <ThemedText type="smallBold">Library</ThemedText>
+              </Pressable>
+            </View>
+          )}
           <View style={styles.buttons}>
             <Pressable
               onPress={close}
@@ -133,4 +179,14 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   saveText: { color: '#fff' },
+  photoButton: { flex: 1, alignItems: 'center', paddingVertical: Spacing.two, borderRadius: 999 },
+  attached: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+    padding: Spacing.two,
+    borderRadius: Spacing.three,
+  },
+  thumb: { width: 36, height: 48, borderRadius: Spacing.two },
+  attachedText: { flex: 1 },
 });

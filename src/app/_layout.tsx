@@ -5,6 +5,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import AppTabs from '@/components/app-tabs';
+import { PhotoProvider } from '@/lib/photo-store';
 import { WeightProvider } from '@/lib/weight-store';
 
 SplashScreen.preventAutoHideAsync();
@@ -15,8 +16,10 @@ export default function TabLayout() {
     <GestureHandlerRootView style={styles.root}>
       <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
         <WeightProvider>
-          <AnimatedSplashOverlay />
-          <AppTabs />
+          <PhotoProvider>
+            <AnimatedSplashOverlay />
+            <AppTabs />
+          </PhotoProvider>
         </WeightProvider>
       </ThemeProvider>
     </GestureHandlerRootView>

@@ -26,6 +26,13 @@
     "plugins": [
       "expo-router",
       [
+        "expo-image-picker",
+        {
+          "photosPermission": "Choose progress photos from your library to track your changes over time.",
+          "cameraPermission": "Take progress photos to track your changes over time."
+        }
+      ],
+      [
         "expo-splash-screen",
         {
           "backgroundColor": "#4D78DC",

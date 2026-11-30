@@ -7,6 +7,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Accent, CardShadow, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { usePhotos } from '@/lib/photo-store';
 import { fromUnit, parseWeight, toUnit, useWeights, type Unit } from '@/lib/weight-store';
 
 const UNITS: Unit[] = ['lbs', 'kg'];
@@ -14,6 +15,7 @@ const UNITS: Unit[] = ['lbs', 'kg'];
 export default function SettingsScreen() {
   const theme = useTheme();
   const { name, setName, unit, setUnit, goalKg, setGoalKg, resetAll } = useWeights();
+  const { clearPhotos } = usePhotos();
   const [goalText, setGoalText] = useState(goalKg == null ? '' : toUnit(goalKg, unit).toFixed(1));
   // null means "show the saved name"; a string is an in-progress edit.
   const [nameDraft, setNameDraft] = useState<string | null>(null);
@@ -41,13 +43,14 @@ export default function SettingsScreen() {
   };
 
   const confirmReset = () =>
-    Alert.alert('Reset all data?', 'This deletes every weigh-in and your goal. It cannot be undone.', [
+    Alert.alert('Reset all data?', 'This deletes every weigh-in, progress photo and your goal. It cannot be undone.', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Reset',
         style: 'destructive',
         onPress: () => {
           resetAll();
+          clearPhotos();
           setGoalText('');
         },
       },
